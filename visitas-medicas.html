@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedVisit — Gestão de Visitas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1f2435;
+    --border: #2a3048;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #e8eaf0;
+    --muted: #7880a0;
+    --font-display: 'DM Serif Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: var(--font-display); font-size: 1.4rem; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--muted); font-size: 0.85rem; font-family: var(--font-body); margin-left: 8px; font-weight: 300; }
+  .header-actions { display: flex; gap: 8px; }
+
+  .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-family: var(--font-body); font-size: 0.85rem; font-weight: 500; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3a7be0; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid #3d1f1f; }
+  .btn-danger:hover { background: #3d1f1f; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+  .btn-purple { background: var(--accent2); color: #fff; }
+  .btn-purple:hover { background: #6a4de0; }
+
+  .app { display: flex; height: calc(100vh - 57px); }
+
+  .sidebar { width: 270px; min-width: 270px; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+  .sidebar-top { padding: 14px; border-bottom: 1px solid var(--border); }
+  .search-box { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 12px; font-family: var(--font-body); font-size: 0.85rem; outline: none; }
+  .search-box:focus { border-color: var(--accent); }
+  .filter-row { display: flex; gap: 6px; margin-top: 8px; }
+  .filter-select { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; font-family: var(--font-body); font-size: 0.78rem; outline: none; }
+  .state-header { padding: 10px 14px 6px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; background: var(--bg); position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 7px; }
+  .state-icon { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+  .state-DF .state-icon { background: #1a2e4a; }
+  .state-GO .state-icon { background: #1a3a2a; }
+  .state-MS .state-icon { background: #3a2010; }
+  .state-MT .state-icon { background: #2a1a3a; }
+  .state-AM .state-icon { background: #1a3030; }
+  .state-DF { color: #60a5fa; }
+  .state-GO { color: #4ade80; }
+  .state-MS { color: #fb923c; }
+  .state-MT { color: #c084fc; }
+  .state-AM { color: #34d399; }
+  .state-count { margin-left: auto; font-size: 0.68rem; opacity: .6; }
+  .doctor-item { padding: 10px 14px; cursor: pointer; border-left: 3px solid transparent; transition: all .1s; border-bottom: 1px solid var(--border); }
+  .doctor-item:hover { background: var(--surface2); border-left-color: var(--border); }
+  .doctor-item.active { background: var(--surface2); border-left-color: var(--accent); }
+  .doctor-name { font-size: 0.88rem; font-weight: 500; }
+  .doctor-spec { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .doctor-city { font-size: 0.72rem; color: var(--muted); }
+  .interest-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .dot-alto { background: var(--green); }
+  .dot-medio { background: var(--yellow); }
+  .dot-baixo { background: var(--red); }
+
+  .main { flex: 1; overflow-y: auto; padding: 24px; }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; color: var(--muted); text-align: center; gap: 12px; }
+  .empty-icon { font-size: 3rem; opacity: .3; }
+  .empty-state h2 { font-family: var(--font-display); font-size: 1.4rem; color: var(--text); opacity: .5; }
+
+  .doctor-header { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+  .doctor-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .doctor-avatar { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 1.3rem; color: #fff; flex-shrink: 0; }
+  .doctor-info h1 { font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 4px; }
+  .doctor-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .meta-item { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .meta-item strong { color: var(--text); }
+  .doctor-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* Doctor profile section */
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .profile-item { background: var(--surface2); border-radius: 8px; padding: 10px 12px; }
+  .profile-item label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .profile-item p { font-size: 0.82rem; }
+  .profile-item.full { grid-column: 1 / -1; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+  .badge.active { background: #0d2240; border-color: var(--accent); color: var(--accent); }
+
+  .stats-row { display: flex; gap: 12px; margin-bottom: 16px; }
+  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat-value { font-size: 1.5rem; font-family: var(--font-display); margin-top: 2px; }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-family: var(--font-display); font-size: 1.1rem; }
+
+  .visit-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 10px; }
+  .visit-card:hover { border-color: var(--accent); }
+  .visit-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .visit-date-badge { background: #0d2240; border: 1px solid var(--accent); color: var(--accent); font-size: 0.78rem; font-weight: 600; padding: 4px 12px; border-radius: 20px; }
+  .interest-badge { font-size: 0.72rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-alto { background: #0d2e1e; color: var(--green); }
+  .badge-medio { background: #2e2008; color: var(--yellow); }
+  .badge-baixo { background: #2e0d0d; color: var(--red); }
+
+  .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .visit-field label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .visit-field p { font-size: 0.83rem; }
+  .visit-field.full { grid-column: 1 / -1; }
+  .followup-box { background: #1a1f2e; border-left: 3px solid var(--accent2); border-radius: 0 6px 6px 0; padding: 8px 12px; font-size: 0.83rem; }
+  .principal-box { background: #0d2e1e; border-left: 3px solid var(--green); border-radius: 0 6px 6px 0; padding: 8px 12px; font-size: 0.83rem; }
+  .patient-header { background: var(--surface2); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; font-size: 0.83rem; font-weight: 600; }
+  .patient-tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; background: #2a1f3d; color: var(--accent2); border: 1px solid var(--accent2); }
+  .patient-tag.troca { background: #2e1a08; color: var(--yellow); border-color: var(--yellow); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; }
+  .modal h2 { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 6px; }
+  .modal-subtitle { font-size: 0.78rem; color: var(--muted); margin-bottom: 20px; }
+  .form-section { margin-bottom: 20px; }
+  .form-section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); font-weight: 600; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 5px; }
+  .form-control { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 12px; font-family: var(--font-body); font-size: 0.88rem; outline: none; }
+  .form-control:focus { border-color: var(--accent); }
+  textarea.form-control { resize: vertical; min-height: 70px; }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+
+  /* Radio/Checkbox groups */
+  .radio-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radio-option { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .radio-option input { accent-color: var(--accent); width: 14px; height: 14px; }
+  .radio-option span { font-size: 0.83rem; }
+  .check-option { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .check-option input { accent-color: var(--accent2); width: 14px; height: 14px; }
+  .check-option span { font-size: 0.83rem; }
+
+  /* Visit modal tabs */
+  .modal-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg); border-radius: 8px; padding: 4px; }
+  .modal-tab { flex: 1; padding: 7px; text-align: center; font-size: 0.78rem; border-radius: 6px; cursor: pointer; color: var(--muted); transition: all .15s; }
+  .modal-tab.active { background: var(--surface2); color: var(--text); font-weight: 600; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 640px) {
+    .sidebar { width: 100%; min-width: unset; position: absolute; z-index: 50; height: calc(100vh - 57px); transform: translateX(-100%); transition: transform .25s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { padding: 14px; }
+    .stats-row { flex-wrap: wrap; }
+    .form-row { flex-direction: column; gap: 0; }
+    .visit-grid { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .doctor-header-top { flex-direction: column; }
+  }
+
+  .hidden { display: none !important; }
+  .no-visits { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 30px 0; }
+  .menu-toggle { display: none; background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 1rem; }
+  @media (max-width: 640px) { .menu-toggle { display: flex; } }
+  .visit-actions { display: flex; gap: 5px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="logo">MedVisit <span>Gestão de Visitas</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Backup</button>
+    <button class="btn btn-primary btn-sm" onclick="openDoctorModal()">+ Novo Médico</button>
+  </div>
+</header>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <input class="search-box" type="text" placeholder="🔍  Buscar médico..." id="searchInput" oninput="renderList()">
+      <div class="filter-row">
+        <select class="filter-select" id="filterState" onchange="renderList()">
+          <option value="">Todos estados</option>
+          <option>DF</option><option>GO</option><option>MS</option><option>MT</option><option>AM</option>
+        </select>
+        <select class="filter-select" id="filterInterest" onchange="renderList()">
+          <option value="">Interesse</option>
+          <option value="Alto">Alto</option>
+          <option value="Médio">Médio</option>
+          <option value="Baixo">Baixo</option>
+        </select>
+      </div>
+    </div>
+    <div id="doctorList"></div>
+  </div>
+
+  <div class="main" id="main">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🩺</div>
+      <h2>Selecione um médico</h2>
+      <p style="font-size:.85rem">ou cadastre um novo pelo botão acima</p>
+    </div>
+    <div id="doctorDetail" class="hidden"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL MÉDICO ══ -->
+<div class="modal-overlay hidden" id="doctorModal">
+  <div class="modal">
+    <h2 id="doctorModalTitle">Novo Médico</h2>
+    <div class="modal-subtitle">Dados cadastrais e perfil do médico</div>
+
+    <div class="form-section">
+      <div class="form-section-title">Identificação</div>
+      <div class="form-row">
+        <div class="form-group"><label>Nome completo *</label><input class="form-control" id="fName" placeholder="Dr(a). Nome Sobrenome"></div>
+        <div class="form-group"><label>CRM</label><input class="form-control" id="fCRM" placeholder="CRM/UF 00000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Especialidade</label><input class="form-control" id="fSpec" placeholder="Reumatologia..."></div>
+        <div class="form-group">
+          <label>Estado *</label>
+          <select class="form-control" id="fState">
+            <option value="">Selecione</option>
+            <option>DF</option><option>GO</option><option>MS</option><option>MT</option><option>AM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Cidade</label><input class="form-control" id="fCity" placeholder="Brasília"></div>
+        <div class="form-group"><label>Secretaria</label><input class="form-control" id="fSecretary" placeholder="Nome da secretária"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Contatos</div>
+      <div class="form-row">
+        <div class="form-group"><label>Telefone celular</label><input class="form-control" id="fPhone" placeholder="(61) 99999-9999"></div>
+        <div class="form-group"><label>Telefone consultório</label><input class="form-control" id="fPhoneClinic" placeholder="(61) 3333-3333"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>E-mail</label><input class="form-control" id="fEmail" type="email" placeholder="dr@clinica.com"></div>
+        <div class="form-group"><label>Endereço do consultório</label><input class="form-control" id="fAddress" placeholder="Rua, número, bairro"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Agenda de visitas</div>
+      <div class="form-row">
+        <div class="form-group"><label>Dias de visita</label><input class="form-control" id="fVisitDays" placeholder="Ex: Terças e quintas"></div>
+        <div class="form-group"><label>Horário</label><input class="form-control" id="fVisitTime" placeholder="Ex: 08h às 12h"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Perfil comportamental</div>
+      <div class="form-group">
+        <label>Perfil do médico</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="fProfile" value="Analítico"><span>Analítico</span></label>
+          <label class="radio-option"><input type="radio" name="fProfile" value="Expansivo"><span>Expansivo</span></label>
+          <label class="radio-option"><input type="radio" name="fProfile" value="Extrovertido"><span>Extrovertido</span></label>
+          <label class="radio-option"><input type="radio" name="fProfile" value="Introvertido"><span>Introvertido</span></label>
+          <label class="radio-option"><input type="radio" name="fProfile" value="Pragmático"><span>Pragmático</span></label>
+          <label class="radio-option"><input type="radio" name="fProfile" value="Relacional"><span>Relacional</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Perfil clínico — LES</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Média de pacientes com LES</label>
+          <input class="form-control" id="fAvgPatients" placeholder="Ex: 20 pacientes">
+        </div>
+        <div class="form-group">
+          <label>Maior prevalência</label>
+          <div class="radio-group" style="margin-top:8px;">
+            <label class="radio-option"><input type="radio" name="fPrevalence" value="LES"><span>LES</span></label>
+            <label class="radio-option"><input type="radio" name="fPrevalence" value="NL"><span>NL</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Atende</label>
+        <div class="radio-group">
+          <label class="check-option"><input type="checkbox" id="fAtendeSUS"><span>SUS</span></label>
+          <label class="check-option"><input type="checkbox" id="fAtendePriv"><span>Privado</span></label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Operadoras de saúde aceitas</label>
+        <input class="form-control" id="fOperadoras" placeholder="Ex: Unimed, Amil, Bradesco...">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeDoctorModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveDoctor()">Salvar Médico</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL VISITA ══ -->
+<div class="modal-overlay hidden" id="visitModal">
+  <div class="modal">
+    <h2 id="visitModalTitle">Nova Visita</h2>
+    <div class="modal-subtitle" id="visitModalSubtitle"></div>
+
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchTab(0)">📋 Visita</div>
+      <div class="modal-tab" onclick="switchTab(1)">👤 Paciente</div>
+    </div>
+
+    <!-- TAB 0: Visita -->
+    <div class="tab-panel active" id="tabVisita">
+      <div class="form-section">
+        <div class="form-section-title">Dados da visita</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Data da visita *</label>
+            <input class="form-control" id="vDate" type="date">
+          </div>
+          <div class="form-group">
+            <label>Interesse do médico</label>
+            <select class="form-control" id="vInterest">
+              <option value="Alto">Alto</option>
+              <option value="Médio" selected>Médio</option>
+              <option value="Baixo">Baixo</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Curva de adoção</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vCurva" value="Compreensão"><span>Compreensão</span></label>
+            <label class="radio-option"><input type="radio" name="vCurva" value="Experimentação"><span>Experimentação</span></label>
+            <label class="radio-option"><input type="radio" name="vCurva" value="Expansão"><span>Expansão</span></label>
+            <label class="radio-option"><input type="radio" name="vCurva" value="Adesão"><span>Adesão</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Produtos apresentados</label>
+          <div style="display:flex;gap:6px;">
+            <input class="form-control" id="vProdInput" placeholder="Nome do produto + Enter">
+            <button class="btn btn-ghost btn-sm" onclick="addProduct()">Add</button>
+          </div>
+          <div id="vProdTags" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;"></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">Resultado da visita</div>
+        <div class="form-group">
+          <label>Principal ponto da visita</label>
+          <textarea class="form-control" id="vPrincipal" placeholder="Principais pontos abordados e resultado..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Para a próxima visita</label>
+          <textarea class="form-control" id="vFollowup" placeholder="O que fazer / levar / abordar na próxima visita..." style="min-height:60px;"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Anotações livres</label>
+          <textarea class="form-control" id="vNotes" placeholder="Qualquer outra observação relevante..." style="min-height:80px;"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: Paciente -->
+    <div class="tab-panel" id="tabPaciente">
+      <div class="form-section">
+        <div class="form-section-title">Dados do paciente</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tipo de paciente</label>
+            <div class="radio-group" style="margin-top:6px;">
+              <label class="radio-option"><input type="radio" name="vPacTipo" value="Novo"><span>Novo</span></label>
+              <label class="radio-option"><input type="radio" name="vPacTipo" value="Troca"><span>Troca</span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Idade</label>
+            <input class="form-control" id="vPacAge" placeholder="Ex: 32 anos">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sexo</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vPacSexo" value="Mulher"><span>Mulher</span></label>
+            <label class="radio-option"><input type="radio" name="vPacSexo" value="Homem"><span>Homem</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Diagnóstico</div>
+        <div class="form-group">
+          <label>Tipo de LES</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vTipoLES" value="LES - Articular / Cutâneo"><span>LES - Articular / Cutâneo</span></label>
+            <label class="radio-option"><input type="radio" name="vTipoLES" value="NL"><span>NL</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Apresentação</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vApresentacao" value="EV"><span>EV</span></label>
+            <label class="radio-option"><input type="radio" name="vApresentacao" value="Subcutâneo"><span>Subcutâneo</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tempo de diagnóstico</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vTempoDiag" value="Um ano"><span>Um ano</span></label>
+            <label class="radio-option"><input type="radio" name="vTempoDiag" value="Mais de um ano / 2024"><span>Mais de um ano / 2024</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Prescrição e infusão</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Data da prescrição</label>
+            <input class="form-control" id="vDataPrescricao" type="date">
+          </div>
+          <div class="form-group">
+            <label>Data da 1ª infusão</label>
+            <input class="form-control" id="vDataInfusao" type="date">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Via</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="vVia" value="SUS"><span>SUS</span></label>
+            <label class="radio-option"><input type="radio" name="vVia" value="Privado"><span>Privado</span></label>
+            <label class="radio-option"><input type="radio" name="vVia" value="Operadora de Saúde"><span>Operadora de Saúde</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Operadora (se aplicável)</label>
+          <input class="form-control" id="vOperadora" placeholder="Nome da operadora">
+        </div>
+        <div class="form-group">
+          <label>Valor da consulta</label>
+          <input class="form-control" id="vValorConsulta" placeholder="Ex: R$ 350,00">
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeVisitModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveVisit()">Salvar Visita</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE = 'medvisit_v2';
+let data = JSON.parse(localStorage.getItem(STORE) || '{"doctors":[]}');
+let selectedDoctorId = null;
+let editingDoctorId = null;
+let editingVisitId = null;
+let tempProducts = [];
+let activeTab = 0;
+
+function save() { localStorage.setItem(STORE, JSON.stringify(data)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function initials(name) { return name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(''); }
+function formatDate(d) { if (!d) return '—'; const [y,m,day] = d.split('-'); return `${day}/${m}/${y}`; }
+function badgeClass(i) { return {'Alto':'badge-alto','Médio':'badge-medio','Baixo':'badge-baixo'}[i]||''; }
+function dotClass(i) { return {'Alto':'dot-alto','Médio':'dot-medio','Baixo':'dot-baixo'}[i]||''; }
+function lastInterest(doctor) {
+  if (!doctor.visits || !doctor.visits.length) return null;
+  return [...doctor.visits].sort((a,b)=>b.date.localeCompare(a.date))[0].interest;
+}
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : '';
+}
+function setRadio(name, value) {
+  document.querySelectorAll(`input[name="${name}"]`).forEach(el => { el.checked = el.value === value; });
+}
+
+// ── TABS ──────────────────────────────────────────────────
+function switchTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.modal-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+
+// ── LIST ─────────────────────────────────────────────────
+function renderList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const st = document.getElementById('filterState').value;
+  const it = document.getElementById('filterInterest').value;
+  let docs = data.doctors.filter(d => {
+    const matchQ = !q || d.name.toLowerCase().includes(q) || (d.specialty||'').toLowerCase().includes(q);
+    const matchSt = !st || d.state === st;
+    const matchIt = !it || lastInterest(d) === it;
+    return matchQ && matchSt && matchIt;
+  });
+  const groups = {};
+  docs.forEach(d => { const k = d.state||'Outros'; if (!groups[k]) groups[k]=[]; groups[k].push(d); });
+  let html = '';
+  const stateConfig = {
+    'DF': { icon: '🏛️', label: 'DF — Distrito Federal' },
+    'GO': { icon: '🌿', label: 'GO — Goiás' },
+    'MS': { icon: '🌾', label: 'MS — Mato Grosso do Sul' },
+    'MT': { icon: '🦁', label: 'MT — Mato Grosso' },
+    'AM': { icon: '🌊', label: 'AM — Amazonas' },
+    'Outros': { icon: '📍', label: 'Outros' },
+  };
+  ['DF','GO','MS','MT','AM','Outros'].forEach(s => {
+    if (!groups[s] || !groups[s].length) return;
+    groups[s].sort((a,b) => a.name.localeCompare(b.name));
+    const cfg = stateConfig[s] || { icon: '📍', label: s };
+    html += `<div class="state-group"><div class="state-header state-${s}">
+      <span class="state-icon">${cfg.icon}</span>
+      <span>${cfg.label}</span>
+      <span class="state-count">${groups[s].length} médico${groups[s].length!==1?'s':''}</span>
+    </div>`;
+    groups[s].forEach(d => {
+      const li = lastInterest(d);
+      const dot = li ? `<span class="interest-dot ${dotClass(li)}"></span>` : '';
+      html += `<div class="doctor-item ${d.id===selectedDoctorId?'active':''}" onclick="selectDoctor('${d.id}')">
+        <div class="doctor-name">${dot}${d.name}</div>
+        <div class="doctor-spec">${d.specialty||'Especialidade não informada'}</div>
+        <div class="doctor-city">${d.city||''}</div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  if (!html) html = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:.83rem;">Nenhum médico encontrado</div>`;
+  document.getElementById('doctorList').innerHTML = html;
+}
+
+// ── DETAIL ───────────────────────────────────────────────
+function selectDoctor(id) {
+  selectedDoctorId = id;
+  renderList();
+  renderDetail();
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function renderDetail() {
+  const doctor = data.doctors.find(d => d.id === selectedDoctorId);
+  if (!doctor) return;
+  document.getElementById('emptyState').classList.add('hidden');
+  const det = document.getElementById('doctorDetail');
+  det.classList.remove('hidden');
+
+  const visits = (doctor.visits||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const lastV = visits[0];
+  const li = lastInterest(doctor);
+
+  // Profile grid
+  const profileItems = [
+    doctor.visitDays ? `<div class="profile-item"><label>Dias de visita</label><p>${doctor.visitDays}</p></div>` : '',
+    doctor.visitTime ? `<div class="profile-item"><label>Horário</label><p>${doctor.visitTime}</p></div>` : '',
+    doctor.secretary ? `<div class="profile-item"><label>Secretaria</label><p>${doctor.secretary}</p></div>` : '',
+    doctor.profile ? `<div class="profile-item"><label>Perfil</label><p>${doctor.profile}</p></div>` : '',
+    doctor.avgPatients ? `<div class="profile-item"><label>Média pacientes LES</label><p>${doctor.avgPatients}</p></div>` : '',
+    doctor.prevalence ? `<div class="profile-item"><label>Maior prevalência</label><p>${doctor.prevalence}</p></div>` : '',
+    (doctor.atendeSUS||doctor.atendePriv) ? `<div class="profile-item"><label>Atende</label><p>${[doctor.atendeSUS?'SUS':'',doctor.atendePriv?'Privado':''].filter(Boolean).join(', ')}</p></div>` : '',
+    doctor.operadoras ? `<div class="profile-item full"><label>Operadoras</label><p>${doctor.operadoras}</p></div>` : '',
+  ].filter(Boolean).join('');
+
+  let visitsHtml = '';
+  if (!visits.length) {
+    visitsHtml = `<div class="no-visits">Nenhuma visita registrada ainda</div>`;
+  } else {
+    visits.forEach(v => {
+      const prods = (v.products||[]).map(p=>`<span class="badge active">${p}</span>`).join('');
+      const pacTipo = v.pacTipo ? `<span class="patient-tag ${v.pacTipo==='Troca'?'troca':''}">${v.pacTipo}</span>` : '';
+      const pacInfo = [v.pacAge, v.pacSexo].filter(Boolean).join(' · ');
+      const diagInfo = [v.tipoLES, v.apresentacao, v.tempoDiag].filter(Boolean).join(' · ');
+      const prescInfo = [v.dataPrescricao?`Prescrição: ${formatDate(v.dataPrescricao)}`:'', v.dataInfusao?`1ª Infusão: ${formatDate(v.dataInfusao)}`:''].filter(Boolean).join(' · ');
+      const viaInfo = [v.via, v.operadora].filter(Boolean).join(' — ');
+
+      visitsHtml += `
+      <div class="visit-card">
+        <div class="visit-top">
+          <span class="visit-date-badge">📅 ${formatDate(v.date)}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${v.curva ? `<span class="badge" style="background:#1a1f2e;color:var(--accent2);border-color:var(--accent2);">${v.curva}</span>` : ''}
+            ${v.interest ? `<span class="interest-badge ${badgeClass(v.interest)}">${v.interest}</span>` : ''}
+            <div class="visit-actions">
+              <button class="btn btn-ghost btn-sm" onclick="editVisit('${v.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteVisit('${v.id}')">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        ${(pacInfo||pacTipo) ? `<div class="patient-header">${pacTipo} ${pacInfo}</div>` : ''}
+
+        <div class="visit-grid">
+          ${prods ? `<div class="visit-field full"><label>Produtos apresentados</label><div class="badge-row">${prods}</div></div>` : ''}
+          ${diagInfo ? `<div class="visit-field full"><label>Diagnóstico</label><p>${diagInfo}</p></div>` : ''}
+          ${prescInfo ? `<div class="visit-field full"><label>Datas</label><p>${prescInfo}</p></div>` : ''}
+          ${viaInfo ? `<div class="visit-field"><label>Via</label><p>${viaInfo}</p></div>` : ''}
+          ${v.valorConsulta ? `<div class="visit-field"><label>Valor da consulta</label><p>${v.valorConsulta}</p></div>` : ''}
+        </div>
+
+        ${v.principal ? `<div class="visit-field" style="margin-bottom:8px;"><label>Principal ponto</label><div class="principal-box">${v.principal}</div></div>` : ''}
+        ${v.followup ? `<div class="visit-field" style="margin-bottom:8px;"><label>Para próxima visita</label><div class="followup-box">${v.followup}</div></div>` : ''}
+        ${v.notes ? `<div class="visit-field"><label>Anotações</label><div style="background:var(--surface2);border-radius:6px;padding:8px 12px;font-size:.83rem;white-space:pre-wrap;">${v.notes}</div></div>` : ''}
+      </div>`;
+    });
+  }
+
+  det.innerHTML = `
+  <div class="doctor-header">
+    <div class="doctor-header-top">
+      <div style="display:flex;gap:16px;align-items:flex-start;flex:1;">
+        <div class="doctor-avatar">${initials(doctor.name)}</div>
+        <div class="doctor-info">
+          <h1>${doctor.name}</h1>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:.83rem;color:var(--muted)">${doctor.specialty||''}</span>
+            ${li ? `<span class="interest-badge ${badgeClass(li)}">${li}</span>` : ''}
+          </div>
+          <div class="doctor-meta">
+            ${doctor.crm ? `<div class="meta-item">🪪 <strong>${doctor.crm}</strong></div>` : ''}
+            ${doctor.city ? `<div class="meta-item">📍 <strong>${doctor.city} / ${doctor.state}</strong></div>` : ''}
+            ${doctor.phone ? `<div class="meta-item">📱 <strong>${doctor.phone}</strong></div>` : ''}
+            ${doctor.phoneClinic ? `<div class="meta-item">📞 ${doctor.phoneClinic}</div>` : ''}
+            ${doctor.email ? `<div class="meta-item">✉️ ${doctor.email}</div>` : ''}
+            ${doctor.address ? `<div class="meta-item">🏥 ${doctor.address}</div>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="doctor-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openDoctorModal('${doctor.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDoctor('${doctor.id}')">Excluir</button>
+      </div>
+    </div>
+    ${profileItems ? `<div class="profile-grid">${profileItems}</div>` : ''}
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Total visitas</div><div class="stat-value">${visits.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Última visita</div><div class="stat-value" style="font-size:1rem;margin-top:6px;">${lastV?formatDate(lastV.date):'—'}</div></div>
+    <div class="stat-card"><div class="stat-label">Em ${new Date().getFullYear()}</div><div class="stat-value">${visits.filter(v=>v.date&&v.date.startsWith(new Date().getFullYear())).length}</div></div>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">Histórico de Visitas</div>
+    <button class="btn btn-primary btn-sm" onclick="openVisitModal()">+ Nova Visita</button>
+  </div>
+  ${visitsHtml}`;
+}
+
+// ── DOCTOR MODAL ─────────────────────────────────────────
+function openDoctorModal(id) {
+  editingDoctorId = id || null;
+  const doc = id ? data.doctors.find(d=>d.id===id) : null;
+  document.getElementById('doctorModalTitle').textContent = id ? 'Editar Médico' : 'Novo Médico';
+  document.getElementById('fName').value = doc?.name||'';
+  document.getElementById('fCRM').value = doc?.crm||'';
+  document.getElementById('fSpec').value = doc?.specialty||'';
+  document.getElementById('fState').value = doc?.state||'';
+  document.getElementById('fCity').value = doc?.city||'';
+  document.getElementById('fSecretary').value = doc?.secretary||'';
+  document.getElementById('fPhone').value = doc?.phone||'';
+  document.getElementById('fPhoneClinic').value = doc?.phoneClinic||'';
+  document.getElementById('fEmail').value = doc?.email||'';
+  document.getElementById('fAddress').value = doc?.address||'';
+  document.getElementById('fVisitDays').value = doc?.visitDays||'';
+  document.getElementById('fVisitTime').value = doc?.visitTime||'';
+  document.getElementById('fAvgPatients').value = doc?.avgPatients||'';
+  document.getElementById('fOperadoras').value = doc?.operadoras||'';
+  document.getElementById('fAtendeSUS').checked = doc?.atendeSUS||false;
+  document.getElementById('fAtendePriv').checked = doc?.atendePriv||false;
+  setRadio('fProfile', doc?.profile||'');
+  setRadio('fPrevalence', doc?.prevalence||'');
+  document.getElementById('doctorModal').classList.remove('hidden');
+}
+function closeDoctorModal() { document.getElementById('doctorModal').classList.add('hidden'); editingDoctorId = null; }
+function saveDoctor() {
+  const name = document.getElementById('fName').value.trim();
+  const state = document.getElementById('fState').value;
+  if (!name) { alert('Informe o nome do médico'); return; }
+  if (!state) { alert('Selecione o estado'); return; }
+  const obj = {
+    name, crm: document.getElementById('fCRM').value.trim(),
+    specialty: document.getElementById('fSpec').value.trim(),
+    state, city: document.getElementById('fCity').value.trim(),
+    secretary: document.getElementById('fSecretary').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    phoneClinic: document.getElementById('fPhoneClinic').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    address: document.getElementById('fAddress').value.trim(),
+    visitDays: document.getElementById('fVisitDays').value.trim(),
+    visitTime: document.getElementById('fVisitTime').value.trim(),
+    avgPatients: document.getElementById('fAvgPatients').value.trim(),
+    operadoras: document.getElementById('fOperadoras').value.trim(),
+    atendeSUS: document.getElementById('fAtendeSUS').checked,
+    atendePriv: document.getElementById('fAtendePriv').checked,
+    profile: getRadio('fProfile'),
+    prevalence: getRadio('fPrevalence'),
+  };
+  if (editingDoctorId) {
+    const idx = data.doctors.findIndex(d=>d.id===editingDoctorId);
+    data.doctors[idx] = { ...data.doctors[idx], ...obj };
+  } else {
+    data.doctors.push({ id: uid(), visits: [], ...obj });
+  }
+  save(); closeDoctorModal(); renderList();
+  if (selectedDoctorId) renderDetail();
+}
+function deleteDoctor(id) {
+  if (!confirm('Excluir este médico e todas as visitas?')) return;
+  data.doctors = data.doctors.filter(d=>d.id!==id);
+  save(); selectedDoctorId = null;
+  document.getElementById('doctorDetail').classList.add('hidden');
+  document.getElementById('emptyState').classList.remove('hidden');
+  renderList();
+}
+
+// ── VISIT MODAL ──────────────────────────────────────────
+function openVisitModal(visitId) {
+  editingVisitId = visitId || null;
+  const doctor = data.doctors.find(d=>d.id===selectedDoctorId);
+  const visit = visitId ? doctor.visits.find(v=>v.id===visitId) : null;
+  tempProducts = visit ? [...(visit.products||[])] : [];
+  switchTab(0);
+
+  const subtitle = doctor ? `${doctor.name} · ${doctor.state}` : '';
+  document.getElementById('visitModalTitle').textContent = visitId ? 'Editar Visita' : 'Nova Visita';
+  document.getElementById('visitModalSubtitle').textContent = subtitle;
+  document.getElementById('vDate').value = visit?.date || new Date().toISOString().slice(0,10);
+  document.getElementById('vInterest').value = visit?.interest || 'Médio';
+  document.getElementById('vPrincipal').value = visit?.principal || '';
+  document.getElementById('vFollowup').value = visit?.followup || '';
+  document.getElementById('vPacAge').value = visit?.pacAge || '';
+  document.getElementById('vDataPrescricao').value = visit?.dataPrescricao || '';
+  document.getElementById('vDataInfusao').value = visit?.dataInfusao || '';
+  document.getElementById('vOperadora').value = visit?.operadora || '';
+  document.getElementById('vValorConsulta').value = visit?.valorConsulta || '';
+  document.getElementById('vNotes').value = visit?.notes || '';
+  setRadio('vCurva', visit?.curva||'');
+  setRadio('vPacTipo', visit?.pacTipo||'');
+  setRadio('vPacSexo', visit?.pacSexo||'');
+  setRadio('vTipoLES', visit?.tipoLES||'');
+  setRadio('vApresentacao', visit?.apresentacao||'');
+  setRadio('vTempoDiag', visit?.tempoDiag||'');
+  setRadio('vVia', visit?.via||'');
+  document.getElementById('vProdInput').value = '';
+  renderProductTags();
+  document.getElementById('visitModal').classList.remove('hidden');
+}
+function closeVisitModal() { document.getElementById('visitModal').classList.add('hidden'); editingVisitId = null; tempProducts = []; }
+function addProduct() {
+  const val = document.getElementById('vProdInput').value.trim();
+  if (!val) return;
+  tempProducts.push(val);
+  document.getElementById('vProdInput').value = '';
+  renderProductTags();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.id === 'vProdInput') { e.preventDefault(); addProduct(); }
+});
+function renderProductTags() {
+  document.getElementById('vProdTags').innerHTML = tempProducts.map((p,i) =>
+    `<span class="badge active" style="cursor:pointer" onclick="removeProduct(${i})">${p} ✕</span>`
+  ).join('');
+}
+function removeProduct(i) { tempProducts.splice(i,1); renderProductTags(); }
+
+function saveVisit() {
+  const date = document.getElementById('vDate').value;
+  if (!date) { alert('Informe a data da visita'); return; }
+  const obj = {
+    date,
+    interest: document.getElementById('vInterest').value,
+    curva: getRadio('vCurva'),
+    products: [...tempProducts],
+    principal: document.getElementById('vPrincipal').value.trim(),
+    followup: document.getElementById('vFollowup').value.trim(),
+    pacTipo: getRadio('vPacTipo'),
+    pacAge: document.getElementById('vPacAge').value.trim(),
+    pacSexo: getRadio('vPacSexo'),
+    tipoLES: getRadio('vTipoLES'),
+    apresentacao: getRadio('vApresentacao'),
+    tempoDiag: getRadio('vTempoDiag'),
+    dataPrescricao: document.getElementById('vDataPrescricao').value,
+    dataInfusao: document.getElementById('vDataInfusao').value,
+    via: getRadio('vVia'),
+    operadora: document.getElementById('vOperadora').value.trim(),
+    valorConsulta: document.getElementById('vValorConsulta').value.trim(),
+    notes: document.getElementById('vNotes').value.trim(),
+  };
+  const doctor = data.doctors.find(d=>d.id===selectedDoctorId);
+  if (!doctor.visits) doctor.visits = [];
+  if (editingVisitId) {
+    const idx = doctor.visits.findIndex(v=>v.id===editingVisitId);
+    doctor.visits[idx] = { ...doctor.visits[idx], ...obj };
+  } else {
+    doctor.visits.push({ id: uid(), ...obj });
+  }
+  save(); closeVisitModal(); renderDetail(); renderList();
+}
+function editVisit(id) { openVisitModal(id); }
+function deleteVisit(id) {
+  if (!confirm('Excluir esta visita?')) return;
+  const doctor = data.doctors.find(d=>d.id===selectedDoctorId);
+  doctor.visits = doctor.visits.filter(v=>v.id!==id);
+  save(); renderDetail(); renderList();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `medvisit_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+renderList();
+</script>
+</body>
+</html>
